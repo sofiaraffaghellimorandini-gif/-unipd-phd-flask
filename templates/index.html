@@ -457,7 +457,6 @@ textarea.large { min-height: 150px; }
   <div class="header-sub">
     <span data-it="Attivit&agrave; del Supervisore" data-en="Supervisor Activity">Attivit&agrave; del Supervisore</span>
   </div>
-<!-- <a href="/dashboard" style="position:absolute;top:10px;right:10px;color:white;font-size:0.75rem;">Dashboard</a> -->
 </header>
 
 <!-- PROGRESS -->
@@ -1134,8 +1133,8 @@ var totalSections = 5;
 var radioSelections = { annualOpinion: null, externalAdmission: null, finalAdmission: null, year3Proc: null };
 
 var stepLabels = {
-  it: ["Privacy","Dati","Valutazione","Giudizio","Conferma"],
-  en: ["Privacy","Details","Evaluation","Judgment","Confirm"]
+  it: ['Privacy', 'Dati', 'Valutazione', 'Giudizio', 'Conferma', 'PDF'],
+  en: ['Privacy', 'Data', 'Evaluation', 'Judgment', 'Confirm', 'PDF']
 };
 
 function setLang(lang) {
@@ -1663,30 +1662,17 @@ var submissionId = null;
 
 function buildPayload() {
   return {
-    supervisorName: g("supervisorName"),
-    supervisorEmail: g("supervisorEmail"),
-    coSupervisor: g("coSupervisor"),
-    academicYear: g("academicYear"),
-    submissionDate: g("submissionDate"),
-    candidateName: g("candidateName"),
-    studentId: g("studentId"),
-    phdCourse: g("phdCourse"),
-    cycle: g("cycle"),
-    curriculum: g("curriculum"),
-    studyYear: g("studyYear"),
-    thesisTitle: g("thesisTitle"),
-    annualOpinion: radioSelections["annualOpinion"],
-    year3Proc: radioSelections["year3Proc"],
+    supervisorName: g("supervisorName"), supervisorEmail: g("supervisorEmail"),
+    coSupervisor: g("coSupervisor"), academicYear: g("academicYear"),
+    submissionDate: g("submissionDate"), candidateName: g("candidateName"),
+    studentId: g("studentId"), phdCourse: g("phdCourse"), cycle: g("cycle"),
+    curriculum: g("curriculum"), studyYear: g("studyYear"), thesisTitle: g("thesisTitle"),
+    annualOpinion: radioSelections["annualOpinion"], year3Proc: radioSelections["year3Proc"],
     finalAdmission: radioSelections["finalAdmission"],
-    j_progress: g("j_progress"),
-    j_topic: g("j_topic"),
-    j_researchQ: g("j_researchQ"),
-    j_debate: g("j_debate"),
-    j_literature: g("j_literature"),
-    j_method_overview: g("j_method_overview"),
-    j_methodology: g("j_methodology"),
-    j_contribution: g("j_contribution"),
-    j_overall: g("j_overall"),
+    j_progress: g("j_progress"), j_topic: g("j_topic"), j_researchQ: g("j_researchQ"),
+    j_debate: g("j_debate"), j_literature: g("j_literature"),
+    j_method_overview: g("j_method_overview"), j_methodology: g("j_methodology"),
+    j_contribution: g("j_contribution"), j_overall: g("j_overall"),
     ref1Name: g("ref1Name"), ref1Inst: g("ref1Inst"), ref1Email: g("ref1Email"),
     ref2Name: g("ref2Name"), ref2Inst: g("ref2Inst"), ref2Email: g("ref2Email"),
     ref3Name: g("ref3Name"), ref3Inst: g("ref3Inst"), ref3Email: g("ref3Email"),
@@ -1700,24 +1686,32 @@ function buildPayload() {
   };
 }
 
+function sendToSheets() {
+  fetch(SHEETS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(buildPayload())
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    if (data.result === "success") { submissionId = data.id; }
+  })
+  .catch(function(e) { console.warn("Submission failed", e); });
+}
+
 function uploadSignedPDF() {
   var input = document.getElementById("signedPdfInput");
   var result = document.getElementById("uploadResult");
   if (!input || !input.files || !input.files[0]) {
-    result.innerHTML = "<span style=\"color:red\">Seleziona un file PDF</span>";
-    return;
+    result.innerHTML = "<span style=\"color:red\">Seleziona un file PDF</span>"; return;
   }
   if (!submissionId) {
-    result.innerHTML = "<span style=\"color:red\">Errore: nessun invio trovato. Completa prima il modulo.</span>";
-    return;
+    result.innerHTML = "<span style=\"color:orange\">Attenzione: completa prima il modulo e genera il PDF.</span>"; return;
   }
   var formData = new FormData();
   formData.append("pdf", input.files[0]);
   result.innerHTML = "Caricamento in corso...";
-  fetch("/api/upload-pdf/" + submissionId, {
-    method: "POST",
-    body: formData
-  })
+  fetch("/api/upload-pdf/" + submissionId, { method: "POST", body: formData })
   .then(function(r) { return r.json(); })
   .then(function(data) {
     if (data.result === "success") {
@@ -1726,9 +1720,7 @@ function uploadSignedPDF() {
       result.innerHTML = "<span style=\"color:red\">Errore: " + data.message + "</span>";
     }
   })
-  .catch(function() {
-    result.innerHTML = "<span style=\"color:red\">Errore di connessione.</span>";
-  });
+  .catch(function() { result.innerHTML = "<span style=\"color:red\">Errore di connessione.</span>"; });
 }
 
 </script>
